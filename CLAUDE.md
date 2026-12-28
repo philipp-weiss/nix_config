@@ -39,6 +39,12 @@ nix build .#isoImage
 
 # Deploy from this machine to a fresh NUC over SSH
 nix run github:nix-community/nixos-anywhere -- --flake .#nuc nixos@<nuc-ip>
+
+# Post-upgrade health check (run ON the host, as root). Exits 0 only if every
+# check passed, so it can gate an upgrade in a script.
+nix run github:philipp-weiss/nix_config#healthcheck   # needs the commit pushed
+sudo bash scripts/healthcheck.sh                      # local tree, no build
+ssh <host> 'bash -s' < scripts/healthcheck.sh         # uncommitted changes
 ```
 
 ## Architecture
@@ -51,6 +57,8 @@ modules/
   common.nix            # Shared NixOS config imported by all hosts (nix experimental-features, allowUnfree)
 home/
   common.nix            # Shared Home Manager config (zsh, starship, fzf, tmux, git, user packages)
+scripts/
+  healthcheck.sh        # Post-upgrade smoke test; dispatches on hostname. Exposed as the `healthcheck` flake package (perSystem in flake.nix)
 hosts/
   nuc/
     default.nix         # Boot, networking, SSH, ZFS, restic client
@@ -124,6 +132,31 @@ Secrets are declared with `age.secrets.X.rekeyFile = ...` (not `.file`).
 ## Auto-upgrade
 
 Both hosts run `system.autoUpgrade` daily at 04:00 with `allowReboot = true`, pulling `github:philipp-weiss/nix_config#<hostname>`. Pushed commits roll out automatically.
+
+## Health checks
+
+`scripts/healthcheck.sh` is the post-upgrade smoke test. One host-aware script
+rather than one per host: the shared half (helpers, systemd state, pending
+reboot, agenix secrets, WireGuard peers) is larger than any single host's
+section, and shell has no cheap import — so it dispatches on hostname via
+`case`. Per host it covers nginx/ACME/Vaultwarden/rest-server/gatus and backup
+freshness on bastion; ZFS, r8125, Home Assistant (including a journal scan for
+integration setup failures), the Zigbee dongle and the backup timer on nuc;
+home-manager and the YubiKey hidraw path on wsl.
+
+Two things to preserve when editing it:
+
+- `bashOptions` in the flake package **drops `errexit`**. `writeShellApplication`
+  emits its `set -o` lines before the script, so the default would abort on the
+  first failing check instead of recording it and continuing.
+- `runtimeInputs` carries only what the hosts lack (`jq`, `openssl`, plus
+  curl/iproute2/wireguard-tools). `systemctl`, `journalctl` and `zpool` are
+  deliberately left to `inheritPath` so they come from the running system
+  rather than being pinned to the flake.
+
+WireGuard peers are classified by pubkey: nuc↔bastion is a persistent link and
+fails when stale, while wsl and the phone are roaming clients whose absence is
+expected and must not produce noise. Add new peers to `peer_id()`.
 
 ## Notable constraints
 
