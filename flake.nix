@@ -51,6 +51,22 @@
           ];
         }).config.system.build.isoImage;
 
+        # Post-upgrade smoke test. Host-aware: dispatches on hostname, so the
+        # same package works on nuc, bastion and wsl.
+        #   nix run github:philipp-weiss/nix_config#healthcheck
+        packages.healthcheck = pkgs.writeShellApplication {
+          name = "healthcheck";
+          # Only what the hosts lack: jq and openssl are in neither system
+          # path. systemctl/journalctl/zpool are deliberately NOT pinned here
+          # — they must come from the running system, which inheritPath keeps.
+          runtimeInputs = with pkgs; [ curl jq openssl iproute2 wireguard-tools ];
+          # The script reports failures through its own counters and exit code.
+          # errexit (the default) would abort on the first failing check
+          # instead of recording it and moving on.
+          bashOptions = [ "nounset" "pipefail" ];
+          text = builtins.readFile ./scripts/healthcheck.sh;
+        };
+
         agenix-rekey.nixosConfigurations = self.nixosConfigurations;
 
         # `nix develop` provides the `agenix` CLI from agenix-rekey
