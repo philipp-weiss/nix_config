@@ -88,7 +88,7 @@ Hardware-configuration files are auto-generated; do not edit by hand.
 
 ### wsl
 
-**NixOS-WSL** dev machine. Default user `nixos` with zsh login shell. Imports `modules/common.nix` for shared nix settings. Home Manager (NixOS module, activated via `nixos-rebuild`) manages user environment via `home/common.nix`: zsh (with autosuggestions + syntax highlighting), starship prompt, fzf, tmux (vi keys, mouse), git config, and user packages (`claude-code` from `nixpkgs-unstable`).
+**NixOS-WSL** dev machine. Default user `nixos` with zsh login shell. Imports `modules/common.nix` for shared nix settings. Home Manager (NixOS module, activated via `nixos-rebuild`) manages user environment via `home/common.nix`: zsh (with autosuggestions + syntax highlighting), starship prompt, fzf, tmux (vi keys, mouse), git config, and user packages (`claude-code` and `herdr` from `nixpkgs-unstable`).
 
 ### bastion
 
@@ -165,4 +165,4 @@ expected and must not produce noise. Add new peers to `peer_id()`.
 - `networking.hostId` (`fdd62ac8`) is required by ZFS on nuc and must stay in sync with the pool.
 - SSH password auth is disabled on both hosts; only the listed ed25519 keys can log in as root.
 - The r8125 driver is bundled in the **ISO only**, not in the installed nuc system. It was originally in both because the in-tree `r8169` did not support this chipset at install time; as of kernel 6.18 it does, and `r8169` is the driver bound to `enp1s0`, negotiating 1Gb/s against a 1G uplink. The out-of-tree module was dropped from the host because an unused one still blocks every `nixos-rebuild` (autoUpgrade included) if it ever fails to build against a new kernel. Do **not** "fix" this by blacklisting `r8169` — that risks leaving nuc with no NIC, hence no wg0 and no SSH, recoverable only with physical access.
-- `nixpkgs-unstable` is used only for packages that need bleeding-edge versions (currently `claude-code`). It is configured with `allowUnfree = true` separately from the main nixpkgs. Pass `unstable` via `specialArgs`/`extraSpecialArgs` to use it in modules.
+- `nixpkgs-unstable` is used only for packages that need bleeding-edge versions (currently `claude-code` and `herdr`). It is configured with `allowUnfree = true` separately from the main nixpkgs. Pass `unstable` via `specialArgs`/`extraSpecialArgs` to use it in modules.
