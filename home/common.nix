@@ -58,6 +58,7 @@
 
   home.packages = [
     unstable.claude-code
+    unstable.codex
     unstable.herdr
     pkgs.python3
     pkgs.gcc
