@@ -1,4 +1,4 @@
-{ pkgs, unstable, config, ... }:
+{ pkgs, unstable, config, lib, ... }:
 {
   imports = [ ./vscode.nix ];
 
@@ -60,6 +60,7 @@
     unstable.claude-code
     unstable.codex
     unstable.herdr
+    unstable.pi-coding-agent
     pkgs.python3
     pkgs.gcc
     pkgs.rustc
@@ -68,6 +69,21 @@
     pkgs.rustfmt
     pkgs.rust-analyzer
   ];
+
+  home.file.".pi/agent/extensions/herdr-agent-state.ts".source =
+    pkgs.runCommand "herdr-agent-state.ts" { } ''
+      export HOME="$TMPDIR"
+      export PI_CODING_AGENT_DIR="$HOME/.pi/agent"
+      mkdir -p "$PI_CODING_AGENT_DIR"
+      ${unstable.herdr}/bin/herdr integration install pi
+      cp "$PI_CODING_AGENT_DIR/extensions/herdr-agent-state.ts" "$out"
+    '';
+
+  # Let Herdr merge hooks into the agents' writable settings files.
+  home.activation.herdrHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${unstable.herdr}/bin/herdr integration install codex
+    run ${unstable.herdr}/bin/herdr integration install claude
+  '';
 
   # rust-analyzer needs the standard library's source code to understand `std`.
   # nixpkgs' rustc doesn't include it, so point rust-analyzer at it here.
