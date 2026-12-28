@@ -24,7 +24,10 @@
         country = "DE";
       };
       default_config = {};
-      http.server_host = "0.0.0.0";
+      # No http block: HA 2026.8.0 moved HTTP settings out of YAML into the
+      # frontend (Settings -> System -> Network). The new default is already
+      # all interfaces on 8123, which is what server_host = "0.0.0.0" did;
+      # reachability is still constrained by the wg0-only firewall rule above.
       rest = [
         {
           resource_template = "https://api.open-meteo.com/v1/forecast?latitude={{ state_attr('zone.home', 'latitude') }}&longitude={{ state_attr('zone.home', 'longitude') }}&past_hours=24&forecast_hours=24&hourly=precipitation&timezone=Europe%2FBerlin";
