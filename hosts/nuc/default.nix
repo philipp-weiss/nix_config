@@ -6,8 +6,13 @@
     ./home-assistant.nix
   ];
 
-  # Realtek R8125 2.5GbE Treiber
-  boot.extraModulePackages = [ config.boot.kernelPackages.r8125 ];
+  # No r8125 here on purpose. The in-tree r8169 drives enp1s0 (it did not
+  # support this chipset at install time, but does as of kernel 6.18) and
+  # negotiates 1Gb/s, which matches the uplink. Carrying the out-of-tree
+  # module unused is a liability: if it ever fails to build against a new
+  # kernel, every nixos-rebuild for this host fails with it, autoUpgrade
+  # included. The ISO still bundles it (see flake.nix) for installs onto
+  # kernels where r8169 may not yet know the chipset.
 
   # Bootloader
   boot.loader.systemd-boot.enable = true;
