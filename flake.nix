@@ -25,6 +25,10 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    agent-sandbox = {
+      url = "github:oddlama/agent-sandbox";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
   };
 
   outputs = inputs@{ self, nixpkgs, nixpkgs-unstable, flake-parts, disko, agenix, agenix-rekey, nixos-wsl, home-manager, ... }:
@@ -107,7 +111,7 @@
           # wsl (NixOS-WSL dev machine)
           wsl = nixpkgs.lib.nixosSystem {
             inherit system;
-            specialArgs = { inherit unstable; };
+            specialArgs = { inherit inputs unstable; };
             modules = [
               nixos-wsl.nixosModules.default
               agenix.nixosModules.default

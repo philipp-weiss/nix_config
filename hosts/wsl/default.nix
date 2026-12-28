@@ -1,4 +1,4 @@
-{ config, pkgs, unstable, ... }:
+{ config, inputs, pkgs, unstable, ... }:
 {
   wsl.enable = true;
   wsl.defaultUser = "nixos";
@@ -20,6 +20,15 @@
     # VS Code Remote-WSL shells out to wget to fetch its server tarball into
     # ~/.vscode-server and aborts with "'wget' not installed" without it.
     wget
+    # Bubblewrap sandbox for coding agents, scoped to one project directory.
+    # WSL links /etc/resolv.conf to /mnt/wsl/resolv.conf, but the script only
+    # exposes link targets below /run, which leaves the sandbox without DNS.
+    (inputs.agent-sandbox.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+      buildCommand = old.buildCommand + ''
+        substituteInPlace $out/share/agent-sandbox/sandbox.sh \
+          --replace-fail '$resolv == /run/*' '$resolv == @(/run|/mnt/wsl)/*'
+      '';
+    }))
   ];
 
   # That server ships its own dynamically-linked node, which looks for the

@@ -45,6 +45,26 @@
         "type": "github"
       }
     },
+    "agent-sandbox": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794738944,
+        "narHash": "sha256-hkpsGeZWX4IGpaMAoNI+3IfvuQCg/RWh/KMXAT5xSdw=",
+        "owner": "oddlama",
+        "repo": "agent-sandbox",
+        "rev": "5c90e80448b8a412e80fef9d1c791dd7df597118",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oddlama",
+        "repo": "agent-sandbox",
+        "type": "github"
+      }
+    },
     "devshell": {
       "inputs": {
         "nixpkgs": [
@@ -311,6 +331,7 @@
       "inputs": {
         "agenix": "agenix",
         "agenix-rekey": "agenix-rekey",
+        "agent-sandbox": "agent-sandbox",
         "disko": "disko",
         "flake-parts": "flake-parts_2",
         "home-manager": "home-manager",
