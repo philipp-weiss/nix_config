@@ -94,7 +94,7 @@ last_run_ok() {
   fi
 }
 
-[ "$(id -u)" -eq 0 ] || warn "not running as root — agenix and nginx checks will be incomplete"
+[ "$(id -u)" -eq 0 ] || warn "not running as root — agenix, WireGuard and nginx checks will be incomplete"
 
 HOST=$(hostname)
 printf '\033[1m=== healthcheck: %s ===\033[0m\n' "$HOST"
@@ -134,7 +134,11 @@ fi
 
 head_ "Secrets (agenix)"
 
-if [ -d /run/agenix ]; then
+if [ -d /run/agenix ] && [ ! -r /run/agenix ]; then
+  # Without root the glob below matches nothing, which would look like
+  # missing secrets rather than missing permission.
+  warn "/run/agenix not readable — skipping secrets checks (re-run as root)"
+elif [ -d /run/agenix ]; then
   n=0
   for s in /run/agenix/*; do
     [ -e "$s" ] || continue
@@ -155,33 +159,38 @@ head_ "WireGuard"
 if command -v wg >/dev/null 2>&1; then
   if ip link show wg0 >/dev/null 2>&1; then
     ok "wg0 interface up"
-    # A peer with no handshake in 3 min is not passing traffic.
-    peers=0
-    while read -r key hs; do
-      [ -z "$key" ] && continue
-      peers=$((peers + 1))
-      now=$(date +%s)
-      read -r pname pclass <<<"$(peer_id "$key")"
-      # Rekey happens roughly every 2 min on an active link; 300s leaves
-      # margin without hiding a genuinely dead tunnel.
-      if [ "${hs:-0}" -eq 0 ] 2>/dev/null; then
-        if [ "$pclass" = "persistent" ]; then
-          bad "peer $pname never handshaked — tunnel is down"
+    # Dumping peers needs CAP_NET_ADMIN; a denied dump is not "no peers".
+    if ! wg show wg0 dump >/dev/null 2>&1; then
+      warn "cannot read wg0 peers — skipping peer checks (re-run as root)"
+    else
+      # A peer with no handshake in 3 min is not passing traffic.
+      peers=0
+      while read -r key hs; do
+        [ -z "$key" ] && continue
+        peers=$((peers + 1))
+        now=$(date +%s)
+        read -r pname pclass <<<"$(peer_id "$key")"
+        # Rekey happens roughly every 2 min on an active link; 300s leaves
+        # margin without hiding a genuinely dead tunnel.
+        if [ "${hs:-0}" -eq 0 ] 2>/dev/null; then
+          if [ "$pclass" = "persistent" ]; then
+            bad "peer $pname never handshaked — tunnel is down"
+          else
+            ok "peer $pname offline (roaming client, expected)"
+          fi
         else
-          ok "peer $pname offline (roaming client, expected)"
+          age=$((now - hs))
+          if [ "$age" -lt 300 ]; then
+            ok "peer $pname handshake ${age}s ago"
+          elif [ "$pclass" = "persistent" ]; then
+            bad "peer $pname last handshake ${age}s ago — tunnel is stale"
+          else
+            ok "peer $pname idle (${age}s since handshake, roaming client)"
+          fi
         fi
-      else
-        age=$((now - hs))
-        if [ "$age" -lt 300 ]; then
-          ok "peer $pname handshake ${age}s ago"
-        elif [ "$pclass" = "persistent" ]; then
-          bad "peer $pname last handshake ${age}s ago — tunnel is stale"
-        else
-          ok "peer $pname idle (${age}s since handshake, roaming client)"
-        fi
-      fi
-    done < <(wg show wg0 dump 2>/dev/null | tail -n +2 | awk '{print $1, $5}')
-    [ "$peers" -eq 0 ] && bad "wg0 has no peers configured"
+      done < <(wg show wg0 dump 2>/dev/null | tail -n +2 | awk '{print $1, $5}')
+      [ "$peers" -eq 0 ] && bad "wg0 has no peers configured"
+    fi
   else
     bad "wg0 interface missing"
   fi
