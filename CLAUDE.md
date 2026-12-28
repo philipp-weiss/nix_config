@@ -11,7 +11,7 @@ Common types: `feat`, `fix`, `chore`, `docs`. Scope is usually the host (`nuc`, 
 
 A NixOS flake covering three hosts:
 
-- **`nuc`** — Intel NUC running NixOS 26.05; primary workload is Home Assistant with a Zigbee/ZHA USB dongle. ZFS root, restic *client* backing up to `bastion`. The flake also builds a custom installer ISO bundling the r8125 2.5GbE driver and embedding this config at `/etc/nixos-config`.
+- **`nuc`** — Intel NUC running NixOS 26.11; primary workload is Home Assistant with a Zigbee/ZHA USB dongle. ZFS root, restic *client* backing up to `bastion`. The flake also builds a custom installer ISO bundling the r8125 2.5GbE driver and embedding this config at `/etc/nixos-config`.
 - **`bastion`** — Hetzner VM running Vaultwarden and a restic REST *server* (append-only) behind nginx with ACME.
 - **`wsl`** — NixOS-WSL dev machine (Windows Subsystem for Linux). Default user `nixos`. Managed with Home Manager.
 
@@ -44,7 +44,7 @@ nix run github:nix-community/nixos-anywhere -- --flake .#nuc nixos@<nuc-ip>
 ## Architecture
 
 ```
-flake.nix               # Inputs (nixpkgs 26.05, nixpkgs-unstable, flake-parts, disko, agenix, agenix-rekey, nixos-wsl, home-manager); built with flake-parts (perSystem for isoImage/devShell/agenix-rekey wiring, flake.nixosConfigurations for nuc/bastion/wsl)
+flake.nix               # Inputs (nixpkgs 26.11, nixpkgs-unstable, flake-parts, disko, agenix, agenix-rekey, nixos-wsl, home-manager); built with flake-parts (perSystem for isoImage/devShell/agenix-rekey wiring, flake.nixosConfigurations for nuc/bastion/wsl)
 secrets/*.age           # Encrypted secrets (shared between hosts where applicable)
 secrets/yubikey-identity.pub  # Master recipient (YubiKey) referenced from each host's age.rekey.masterIdentities
 modules/
