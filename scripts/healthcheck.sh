@@ -309,11 +309,35 @@ nuc)
     warn "no zfs-auto-snap_daily snapshots found"
   fi
 
-  head_ "Network driver"
-  if lsmod 2>/dev/null | grep -q '^r8125'; then
-    ok "r8125 module loaded"
-  else
-    bad "r8125 module not loaded — 2.5GbE NIC may be on the in-tree driver"
+  head_ "Network"
+  # Report the link, not the module. Either r8169 (in-tree) or r8125 (vendor,
+  # shipped via boot.extraModulePackages) may be bound; both are acceptable,
+  # so long as the link is up. 1Gb/s is sufficient here — the uplink is 1G —
+  # so anything at or above that passes and only a down or slower link is
+  # worth flagging. Read from sysfs: ethtool is not in nuc's system path.
+  nic_seen=0
+  for drvlink in /sys/class/net/*/device/driver; do
+    [ -e "$drvlink" ] || continue
+    iface=${drvlink%/device/driver}
+    iface=${iface##*/}
+    drv=$(basename "$(readlink -f "$drvlink")")
+    case "$drv" in
+      r8125 | r8169) ;;
+      *) continue ;;
+    esac
+    nic_seen=1
+    oper=$(cat "/sys/class/net/$iface/operstate" 2>/dev/null)
+    speed=$(cat "/sys/class/net/$iface/speed" 2>/dev/null)
+    if [ "$oper" != "up" ]; then
+      bad "$iface is $oper (driver $drv)"
+    elif [ "${speed:-0}" -ge 1000 ] 2>/dev/null; then
+      ok "$iface up at ${speed}Mb/s via $drv"
+    else
+      warn "$iface up at ${speed:--unknown}Mb/s via $drv — below 1Gb/s"
+    fi
+  done
+  if [ "$nic_seen" -eq 0 ]; then
+    warn "no Realtek NIC found (expected r8125 or r8169)"
   fi
 
   head_ "Home Assistant"
