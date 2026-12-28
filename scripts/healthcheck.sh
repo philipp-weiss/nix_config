@@ -205,7 +205,18 @@ bastion)
   fi
 
   # ACME: mirror gatus's own 168h threshold so the two agree.
-  for d in vaultwarden.pweiss.org restic.pweiss.org status.pweiss.org; do
+  # Discover ACME certs from the units systemd actually has, rather than
+  # hardcoding domains. /var/lib/acme keeps directories for certs that were
+  # removed from the config, so reading the filesystem would flag long-dead
+  # leftovers as expiring.
+  mapfile -t acme_domains < <(systemctl list-unit-files 'acme-*.service' \
+    --no-legend --plain 2>/dev/null | awk '{print $1}' \
+    | sed -n 's/^acme-\(.*\)\.service$/\1/p' \
+    | grep -vx 'setup' | grep -v '^order-renew-' | grep -v '^account-')
+  if [ "${#acme_domains[@]}" -eq 0 ]; then
+    warn "no ACME certificates declared on this host"
+  fi
+  for d in "${acme_domains[@]}"; do
     cert="/var/lib/acme/$d/cert.pem"
     if command -v openssl >/dev/null 2>&1 && [ -r "$cert" ]; then
       if openssl x509 -in "$cert" -noout -checkend 604800 >/dev/null 2>&1; then

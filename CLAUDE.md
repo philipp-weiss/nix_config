@@ -12,7 +12,7 @@ Common types: `feat`, `fix`, `chore`, `docs`. Scope is usually the host (`nuc`, 
 A NixOS flake covering three hosts:
 
 - **`nuc`** — Intel NUC running NixOS 26.11; primary workload is Home Assistant with a Zigbee/ZHA USB dongle. ZFS root, restic *client* backing up to `bastion`. The flake also builds a custom installer ISO bundling the r8125 2.5GbE driver and embedding this config at `/etc/nixos-config`.
-- **`bastion`** — Hetzner VM running Vaultwarden and a restic REST *server* (append-only) behind nginx with ACME.
+- **`bastion`** — Hetzner VM running Vaultwarden (public, behind nginx with ACME) plus a restic REST *server* (append-only) and gatus, both reachable only over WireGuard.
 - **`wsl`** — NixOS-WSL dev machine (Windows Subsystem for Linux). Default user `nixos`. Managed with Home Manager.
 
 The nuc and bastion hosts are coupled through restic (nuc → bastion) and share the restic encryption passphrase.
@@ -94,9 +94,11 @@ Hardware-configuration files are auto-generated; do not edit by hand.
 
 **Vaultwarden**: sets `configureNginx = true`; nginx reverse-proxy vhost is automatic at `vaultwarden.pweiss.org`.
 
-**Restic REST server** (`hosts/bastion/restic-server.nix`): runs append-only on `127.0.0.1:8000` behind nginx (`restic.pweiss.org`). Pruning runs server-side every Sunday at 03:00 (the client cannot prune in append-only mode). ACME certificates cover `vaultwarden.pweiss.org`, `restic.pweiss.org`, and `status.pweiss.org`.
+**Restic REST server** (`hosts/bastion/restic-server.nix`): runs append-only on `0.0.0.0:8000`, firewall-restricted to `wg0`. There is **no nginx vhost for it** — nuc's client connects straight to `bastion:8000` over the VPN (plain HTTP inside the tunnel), so no certificate is involved. Pruning runs server-side every Sunday at 03:00 (the client cannot prune in append-only mode).
 
-**Status monitoring** (`hosts/bastion/gatus.nix`): gatus on `127.0.0.1:8080` behind a basic-auth-protected nginx vhost at `status.pweiss.org`. Probes vaultwarden and the restic REST server every 5 min. A `restic-backup-check` systemd timer runs daily at 02:30 (as the `restic` user), stats `/var/lib/restic/nuc/snapshots` for files modified in the last 25h, and pushes success/failure to a gatus external endpoint (`cron_nightly-backup`); if no push arrives within 25h, gatus flips that endpoint to DOWN.
+The only ACME certificate on bastion is `vaultwarden.pweiss.org`, and the only nginx vhost is the one Vaultwarden's `configureNginx` creates. Despite the `*.pweiss.org` DNS wildcard, `restic.pweiss.org` and `status.pweiss.org` are **not** served — requests for them land on the Vaultwarden vhost. Do not add public vhosts for these services without a deliberate decision: binding a backup server or status page to the internet is a step down from the current VPN-only posture.
+
+**Status monitoring** (`hosts/bastion/gatus.nix`): gatus on `0.0.0.0:8080`, firewall-restricted to `wg0` — reachable at `http://bastion:8080` over the VPN, with no nginx vhost and no basic auth in front of it. Probes vaultwarden and the restic REST server every 5 min. A `restic-backup-check` systemd timer runs daily at 02:30 (as the `restic` user), stats `/var/lib/restic/nuc/snapshots` for files modified in the last 25h, and pushes success/failure to a gatus external endpoint (`cron_nightly-backup`); if no push arrives within 25h, gatus flips that endpoint to DOWN.
 
 ## VPN (WireGuard hub-and-spoke)
 
