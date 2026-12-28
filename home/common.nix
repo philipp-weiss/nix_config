@@ -59,6 +59,7 @@
   home.packages = [
     unstable.claude-code
     unstable.codex
+    pkgs.bubblewrap
     unstable.herdr
     unstable.pi-coding-agent
     pkgs.python3
