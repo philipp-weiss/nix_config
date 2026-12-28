@@ -80,7 +80,7 @@ Hardware-configuration files are auto-generated; do not edit by hand.
 
 ### nuc
 
-**Storage** (`hosts/nuc/disk-config.nix`): NVMe (`/dev/nvme0n1`) → GPT → 512M vfat `/boot` + ZFS pool `rpool` (zstd compression). ZFS datasets: `root` `/`, `nix` `/nix`, `home` `/home`, `var` `/var`. Auto-scrub enabled, auto-snapshot keeps 7 daily snapshots.
+**Storage** (`hosts/nuc/disk-config.nix`): NVMe (`/dev/nvme0n1`) → GPT → 512M vfat `/boot` + ZFS pool `rpool` (zstd compression). ZFS datasets: `root` `/`, `nix` `/nix`, `home` `/home`, `var` `/var`. Auto-scrub enabled. `services.zfs.autoSnapshot` keeps 7 daily snapshots, but **only for datasets carrying `com.sun:auto-snapshot=true`** — set on `home` and `var` in `disk-config.nix`, deliberately omitted on `nix` (reproducible, high churn) and `root` (near-empty on NixOS). Note that disko applies these properties at install time only: on an existing pool they must be set with `zfs set com.sun:auto-snapshot=true rpool/<dataset>`, otherwise the nightly timer runs and snapshots nothing.
 
 **Home Assistant** (`services.home-assistant`): listens on `0.0.0.0:8123` (firewall opens 8123); extra components `zha`, `homeassistant_hardware`, `met`; `hass` user is in `dialout` for the Zigbee USB dongle. Inline automations control a Sonoff valve (`switch.sonoff_swv`) for garden watering — Mon/Wed/Sat 04:00 start in months 4–10 unless ≥3 mm rain forecast in the next 24 h, with an unconditional 06:30 stop.
 

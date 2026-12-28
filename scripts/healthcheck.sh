@@ -301,12 +301,25 @@ nuc)
     zpool status -x 2>&1 | head -5 | sed 's/^/      /'
   fi
   check "rpool imported" zpool list rpool
-  # autoSnapshot keeps 7 daily; zero snapshots means the timer never fired.
+  # autoSnapshot only snapshots datasets with com.sun:auto-snapshot=true. With
+  # none set, the timer fires nightly and silently takes nothing — so check the
+  # property, not just the resulting snapshots.
+  snap_datasets=$(zfs get -H -o name,value -t filesystem com.sun:auto-snapshot 2>/dev/null \
+    | awk '$2 == "true" { print $1 }')
+  if [ -n "$snap_datasets" ]; then
+    ok "auto-snapshot enabled on:$(echo " $snap_datasets" | tr '\n' ' ')"
+  else
+    bad "no dataset has com.sun:auto-snapshot=true — autoSnapshot takes nothing"
+  fi
+  timer_armed zfs-snapshot-daily.timer
   snaps=$(zfs list -t snapshot -o name -H 2>/dev/null | grep -c 'zfs-auto-snap_daily' || true)
   if [ "${snaps:-0}" -gt 0 ]; then
     ok "daily auto-snapshots present ($snaps)"
+  elif [ -n "$snap_datasets" ]; then
+    # Property set but nothing taken yet: normal for the first 24h.
+    warn "no zfs-auto-snap_daily snapshots yet (timer has not run since enabling)"
   else
-    warn "no zfs-auto-snap_daily snapshots found"
+    bad "no zfs-auto-snap_daily snapshots — see the property check above"
   fi
 
   head_ "Network"

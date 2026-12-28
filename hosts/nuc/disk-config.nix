@@ -48,17 +48,28 @@
         nix = {
           type = "zfs_fs";
           mountpoint = "/nix";
+          # No auto-snapshot: reproducible from the flake, and it churns hard
+          # on every rebuild and GC, so snapshots cost space for nothing.
           options.mountpoint = "legacy";
         };
         home = {
           type = "zfs_fs";
           mountpoint = "/home";
-          options.mountpoint = "legacy";
+          options = {
+            mountpoint = "legacy";
+            # services.zfs.autoSnapshot only snapshots datasets carrying this
+            # property; without it the nightly timer runs and takes nothing.
+            "com.sun:auto-snapshot" = "true";
+          };
         };
         var = {
           type = "zfs_fs";
           mountpoint = "/var";
-          options.mountpoint = "legacy";
+          options = {
+            mountpoint = "legacy";
+            # Holds /var/lib/hass, so this is the one worth snapshotting.
+            "com.sun:auto-snapshot" = "true";
+          };
         };
       };
     };
