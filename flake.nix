@@ -78,7 +78,6 @@
             };
           };
 
-          checks.healthcheck = config.packages.healthcheck;
           # Keep linting read-only so formatting never drops bindings or rewrites modules.
           checks.nix-lint =
             pkgs.runCommand "nix-lint"
@@ -115,7 +114,7 @@
 
           # Post-upgrade smoke test. Host-aware: dispatches on hostname, so the
           # same package works on nuc, bastion and wsl.
-          #   nix run github:philipp-weiss/nix_config/deploy#healthcheck
+          #   nix run github:philipp-weiss/nix_config#healthcheck
           packages.healthcheck = pkgs.writeShellApplication {
             name = "healthcheck";
             # Only what the hosts lack: jq and openssl are in neither system

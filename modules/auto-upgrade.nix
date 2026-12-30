@@ -4,7 +4,7 @@
 
   system.autoUpgrade = {
     enable = true;
-    flake = "github:philipp-weiss/nix_config/deploy#${config.networking.hostName}";
+    flake = "github:philipp-weiss/nix_config#${config.networking.hostName}";
     allowReboot = true;
   };
 }
