@@ -2,6 +2,18 @@
 
 Open items that aren't blocking but should be tackled eventually.
 
+## Migrate age secrets to post-quantum encryption
+
+Address the [age warning](https://age-encryption.org/pq-warning) for both
+the YubiKey-encrypted source files and the copies encrypted to SSH host keys.
+
+- [ ] Verify agenix and agenix-rekey support a hybrid YubiKey identity and
+  dedicated post-quantum age identities for unattended host activation.
+- [ ] Plan recovery and rollback before changing keys. Pilot on WSL, then
+  migrate one server at a time. Keep old identities until recovery is tested.
+- [ ] Rotate the underlying secrets after migration. Re-encryption alone
+  cannot protect copies already published in Git history.
+
 ## DNS for VPN hostnames (phone has none)
 
 NixOS hosts on the WG mesh resolve `bastion` / `nuc` / `wsl` via
