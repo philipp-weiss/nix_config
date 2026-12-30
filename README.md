@@ -1,5 +1,40 @@
-# nix_config
+# NixOS configuration
 
-A NixOS flake managing multiple hosts from a single repository, with secrets handled via agenix-rekey.
+One flake manages three x86-64 Linux systems. Start with [installation](INSTALL.md) for a new machine or [maintenance](docs/maintenance.md) to update an existing one.
 
-See [`AGENTS.md`](./AGENTS.md) for details and [`INSTALL.md`](./INSTALL.md) for the install walkthrough.
+| Host | Role | Configuration |
+| --- | --- | --- |
+| [nuc](hosts/nuc/default.nix) | Intel NUC with ZFS, Home Assistant and Zigbee | Sends nightly restic backups to bastion |
+| [bastion](hosts/bastion/default.nix) | Hetzner VM and WireGuard hub | Runs Vaultwarden, Gatus and the restic server |
+| [wsl](hosts/wsl/default.nix) | NixOS-WSL development machine | Home Manager, Rust, VS Code and coding assistants |
+
+~~~mermaid
+flowchart LR
+  Internet -->|HTTPS| Vault[Vaultwarden on bastion]
+  WSL <-->|WireGuard| Hub[bastion]
+  Phone <-->|WireGuard| Hub
+  Hub <-->|WireGuard| NUC[nuc]
+  NUC -->|restic over VPN| Hub
+~~~
+
+## Common tasks
+
+Run these from the checkout. The switch command applies only to WSL.
+
+~~~bash
+nix flake check --no-build
+nix build --no-link .#healthcheck
+sudo nixos-rebuild switch --flake .#wsl
+~~~
+
+## Where to make changes
+
+- [flake.nix](flake.nix) selects inputs, hosts, the installer ISO and the development shell.
+- [hosts](hosts) contains per-machine settings and services. [modules](modules) contains shared NixOS configuration.
+- [home](home) manages the WSL user environment.
+- [Networking](docs/networking.md) covers WireGuard, SSH and service exposure.
+- [Secrets](docs/secrets.md) explains YubiKey enrollment dependencies, rekeying and admin token rotation.
+- [Backups](docs/backups.md) covers retention, monitoring and restore checks.
+- [Maintenance](docs/maintenance.md) covers upgrades, health checks and rollback.
+
+See [open work](TODO.md) and [coding assistant instructions](AGENTS.md).

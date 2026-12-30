@@ -1,5 +1,5 @@
 {
-  description = "NixOS Konfiguration für nuc und bastion";
+  description = "NixOS configurations for nuc, bastion and wsl";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -38,7 +38,7 @@
       imports = [ agenix-rekey.flakeModule ];
 
       perSystem = { config, pkgs, system, ... }: {
-        # Installer-ISO mit r8125 Treiber (für nuc)
+        # NUC installer ISO with the r8125 driver
         packages.isoImage = (nixpkgs.lib.nixosSystem {
           inherit system;
           modules = [
@@ -47,7 +47,7 @@
               boot.extraModulePackages = [ pkgs.linuxPackages.r8125 ];
               boot.supportedFilesystems = [ "zfs" ];
 
-              # Konfiguration ist auf der ISO vorinstalliert
+              # Include the checkout on the installer ISO
               environment.etc."nixos-config".source = ./.;
 
               environment.systemPackages = with pkgs; [ git ];
@@ -82,45 +82,32 @@
       flake.nixosConfigurations =
         let
           system = "x86_64-linux";
-          unstable = import nixpkgs-unstable { inherit system; config.allowUnfree = true; };
-        in {
-          # NUC (Home Assistant, ZFS, restic client)
-          nuc = nixpkgs.lib.nixosSystem {
+          unstable = import nixpkgs-unstable {
             inherit system;
-            modules = [
-              disko.nixosModules.disko
-              agenix.nixosModules.default
-              agenix-rekey.nixosModules.default
-              ./modules/common.nix
-              ./hosts/nuc
-            ];
+            config.allowUnfree = true;
           };
-
-          # bastion (Hetzner VM: Vaultwarden, restic REST server, WireGuard hub)
-          bastion = nixpkgs.lib.nixosSystem {
-            inherit system;
-            specialArgs = { inherit unstable; };
-            modules = [
-              agenix.nixosModules.default
-              agenix-rekey.nixosModules.default
-              ./modules/common.nix
-              ./hosts/bastion
-            ];
-          };
-
-          # wsl (NixOS-WSL dev machine)
-          wsl = nixpkgs.lib.nixosSystem {
+          mkHost = modules: nixpkgs.lib.nixosSystem {
             inherit system;
             specialArgs = { inherit inputs unstable; };
             modules = [
-              nixos-wsl.nixosModules.default
               agenix.nixosModules.default
               agenix-rekey.nixosModules.default
-              home-manager.nixosModules.home-manager
               ./modules/common.nix
-              ./hosts/wsl
-            ];
+            ] ++ modules;
           };
+        in {
+          nuc = mkHost [
+            disko.nixosModules.disko
+            ./hosts/nuc
+          ];
+
+          bastion = mkHost [ ./hosts/bastion ];
+
+          wsl = mkHost [
+            nixos-wsl.nixosModules.default
+            home-manager.nixosModules.home-manager
+            ./hosts/wsl
+          ];
         };
     };
 }

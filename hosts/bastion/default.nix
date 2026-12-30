@@ -1,7 +1,8 @@
-{ config, pkgs, ... }:
-
+{ ... }:
 {
   imports = [
+    ../../modules/ssh.nix
+    ../../modules/auto-upgrade.nix
     ./hardware-configuration.nix
     ./vaultwarden.nix
     ./restic-server.nix
@@ -16,23 +17,7 @@
 
   age.rekey.hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILnyW+Axdl5aI0Q3mXVTgjqIH7XZpvJP0H8XiEmS5suV";
 
-  nix.nixPath = [ "nixpkgs=flake:nixpkgs" ];
-
-  # SSH only via the WG mesh; recovery if WG breaks is the Hetzner web console.
-  services.openssh = {
-    enable = true;
-    openFirewall = false;
-    settings = {
-      PasswordAuthentication = false;
-      PermitRootLogin = "prohibit-password";
-    };
-  };
-  users.users.root.openssh.authorizedKeys.keys = [
-    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAILbfosd3ekFOHG+hudDcypiT8W1pOVJHs+lHaORYCx3eAAAADnNzaDpuaXhfY29uZmln yubikey-wsl"
-  ];
-
   networking.firewall.allowedTCPPorts = [ 80 443 ];
-  networking.firewall.interfaces.wg0.allowedTCPPorts = [ 22 ];
 
   services.nginx = {
     enable = true;
@@ -60,12 +45,7 @@
     defaults.email = "philipp.weiss@web.de";
   };
 
-  system.autoUpgrade = {
-    enable = true;
-    flake = "github:philipp-weiss/nix_config#bastion";
-    dates = "05:00";
-    allowReboot = true;
-  };
+  system.autoUpgrade.dates = "05:00";
 
   system.stateVersion = "25.05";
 }

@@ -1,6 +1,9 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 {
   imports = [
+    ../../modules/wireguard-spoke.nix
+    ../../modules/ssh.nix
+    ../../modules/auto-upgrade.nix
     ./disk-config.nix
     ./hardware-configuration.nix
     ./home-assistant.nix
@@ -18,26 +21,10 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Netzwerk
+  # Network
   networking.hostName = "nuc";
-  networking.hostId = "fdd62ac8"; # Pflicht für ZFS
+  networking.hostId = "fdd62ac8"; # Required for ZFS
   networking.useDHCP = true;
-
-  # Benutzer
-  users.users.root.openssh.authorizedKeys.keys = [
-    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAILbfosd3ekFOHG+hudDcypiT8W1pOVJHs+lHaORYCx3eAAAADnNzaDpuaXhfY29uZmln yubikey-wsl"
-  ];
-
-  # SSH
-  # SSH only via the WG mesh; recovery if WG breaks is physical console access.
-  services.openssh = {
-    enable = true;
-    openFirewall = false;
-    settings = {
-      PasswordAuthentication = false;
-      PermitRootLogin = "prohibit-password";
-    };
-  };
 
   # ZFS
   boot.supportedFilesystems = [ "zfs" ];
@@ -56,35 +43,6 @@
 
   # Firewall
   networking.firewall.enable = true;
-
-  # WireGuard (spoke): dials the bastion hub. All inter-peer traffic hairpins
-  # through bastion. Peer pubkeys live in nix; only this host's private key
-  # is encrypted via agenix.
-  age.secrets.wg-nuc-private.rekeyFile = ../../secrets/wg-nuc.age;
-
-  networking.wireguard.interfaces.wg0 = {
-    ips = [ "10.42.0.2/24" ];
-    privateKeyFile = config.age.secrets.wg-nuc-private.path;
-    mtu = 1280;
-    peers = [
-      {
-        publicKey = "fV8gh4dAemQPTkaY6ilyeB+wniPHZAHtE+6bv/Kf41U=";
-        allowedIPs = [ "10.42.0.0/24" ];
-        endpoint = "wireguard.pweiss.org:51820";
-        persistentKeepalive = 25;
-        # Without this the peer unit is a oneshot that resolves the endpoint
-        # once at boot; if DNS isn't up yet ("Name or service not known") it
-        # fails for good and the host never dials the hub. The refresh unit
-        # retries after 10 s and re-resolves every 5 min.
-        dynamicEndpointRefreshSeconds = 300;
-        dynamicEndpointRefreshRestartSeconds = 10;
-      }
-    ];
-  };
-
-  # SSH reachable only via wg0; LAN/public stays default-deny.
-  # (Home Assistant adds its own 8123 rule in home-assistant.nix.)
-  networking.firewall.interfaces.wg0.allowedTCPPorts = [ 22 ];
 
   age.rekey.hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGdwE7xHYwdbM2IETm3fIH+rxrVeY24Ofnc49Qb/siZb";
 
@@ -118,15 +76,7 @@
     };
   };
 
-
-  nix.nixPath = [ "nixpkgs=flake:nixpkgs" ];
-
-  system.autoUpgrade = {
-    enable = true;
-    flake = "github:philipp-weiss/nix_config#nuc";
-    dates = "07:00";
-    allowReboot = true;
-  };
+  system.autoUpgrade.dates = "07:00";
 
   system.stateVersion = "25.05";
 }

@@ -1,10 +1,12 @@
-{ config, inputs, pkgs, unstable, ... }:
+{ inputs, pkgs, unstable, ... }:
 {
+  imports = [ ../../modules/wireguard-spoke.nix ];
+
   wsl.enable = true;
   wsl.defaultUser = "nixos";
   networking.hostName = "wsl";
   # WSL otherwise overwrites /etc/hosts at boot, which would clobber the
-  # WireGuard peer entries below.
+  # WireGuard peer entries in modules/common.nix.
   wsl.wslConf.network.generateHosts = false;
 
   programs.zsh.enable = true;
@@ -55,30 +57,6 @@
   services.udev.extraRules = ''
     KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1050", MODE="0660", GROUP="users", TAG+="uaccess"
   '';
-
-  # WireGuard (spoke): dials the bastion hub. WSL2 kernel ships the wireguard
-  # module, so plain `networking.wireguard.interfaces` works without wg-quick.
-  age.secrets.wg-wsl-private.rekeyFile = ../../secrets/wg-wsl.age;
-
-  networking.wireguard.interfaces.wg0 = {
-    ips = [ "10.42.0.3/24" ];
-    privateKeyFile = config.age.secrets.wg-wsl-private.path;
-    mtu = 1280;
-    peers = [
-      {
-        publicKey = "fV8gh4dAemQPTkaY6ilyeB+wniPHZAHtE+6bv/Kf41U=";
-        allowedIPs = [ "10.42.0.0/24" ];
-        endpoint = "wireguard.pweiss.org:51820";
-        persistentKeepalive = 25;
-        # Without this the peer unit is a oneshot that resolves the endpoint
-        # once at boot; if DNS isn't up yet ("Name or service not known") it
-        # fails for good and the host never dials the hub. The refresh unit
-        # retries after 10 s and re-resolves every 5 min.
-        dynamicEndpointRefreshSeconds = 300;
-        dynamicEndpointRefreshRestartSeconds = 10;
-      }
-    ];
-  };
 
   home-manager.useGlobalPkgs = true;
   home-manager.useUserPackages = true;
