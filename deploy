@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Run from WSL. Keep the hub and local SSH client up until their dependents finish.
+set -euo pipefail
+
+usage() {
+  echo "Usage: ./deploy [--preview] [nuc|bastion|wsl ...]"
+}
+
+cd "$(dirname "$0")"
+preview=false
+case ${1:-} in
+  --preview) preview=true; shift ;;
+  -h|--help) usage; exit 0 ;;
+esac
+if (( $# == 0 )); then
+  set -- nuc bastion wsl
+fi
+for host in "$@"; do
+  case $host in
+    nuc|bastion|wsl) ;;
+    *) usage >&2; exit 2 ;;
+  esac
+done
+
+repo=philipp-weiss/nix_config
+rev=$(git rev-parse --verify HEAD)
+if ! "$preview"; then
+  if [[ $(hostname) != wsl ]]; then
+    echo "Run this from wsl." >&2
+    exit 1
+  fi
+  remote=$(git ls-remote --exit-code "https://github.com/$repo.git" refs/heads/main)
+  if [[ ${remote%%[[:space:]]*} != "$rev" ]]; then
+    echo "Local HEAD differs from GitHub main. Sync before deploying." >&2
+    exit 1
+  fi
+fi
+
+flake="github:$repo/$rev"
+echo "Using $rev. Uncommitted changes are excluded."
+for host in nuc bastion wsl; do
+  [[ " $* " == *" $host "* ]] || continue
+  # Host names are allowlisted above and rev is a full Git object ID.
+  # Use one privileged session per host so the check needs no second SSH login.
+  steps="nixos-rebuild switch --flake '$flake#$host' && nix run '$flake#healthcheck'"
+  if [[ $host == wsl ]]; then
+    cmd=(sudo bash -c)
+  else
+    cmd=(ssh -o ConnectTimeout=10 "$host")
+  fi
+  if "$preview"; then
+    printf '%s "%s"\n' "${cmd[*]}" "$steps"
+  else
+    echo "Switching $host and checking its health..."
+    if ! "${cmd[@]}" "$steps"; then
+      echo "Stopped at $host. Review the switch and health check output before retrying." >&2
+      exit 1
+    fi
+    echo "$host switched and passed its health check."
+  fi
+done

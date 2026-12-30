@@ -19,7 +19,9 @@ flowchart LR
 
 ## Common tasks
 
-Run these from the checkout. The switch command applies only to WSL.
+After pushing, run [`./deploy`](docs/maintenance.md) from WSL to switch all three hosts, checking each one before continuing. Use `./deploy --preview` to print the commands offline.
+
+For local validation and a WSL-only switch from the working tree, run the following commands.
 
 ~~~bash
 nix flake check --no-build

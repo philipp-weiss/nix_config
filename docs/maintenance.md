@@ -1,5 +1,20 @@
 # Maintenance
 
+## Deploy from WSL
+
+From the checkout, after pushing to main, run [the deployment script](../deploy) yourself with WireGuard connected and the SSH YubiKey attached.
+
+~~~bash
+./deploy                 # All three hosts
+./deploy nuc             # Just Home Assistant's host
+./deploy bastion wsl     # Selected hosts
+./deploy --preview       # Print commands without contacting any host
+~~~
+
+The script checks that local HEAD matches GitHub main and pins every rebuild to that commit. Local edits are excluded. It uses the root SSH aliases for the NUC and bastion, then local sudo for WSL. Touch the YubiKey when prompted. The order keeps the WireGuard hub and workstation available for earlier switches.
+
+After each successful switch, the script runs the [health check](../scripts/healthcheck.sh) as root from the same commit, in the same session. Warnings allow deployment to continue. A failed switch or health check stops deployment before the next host. Any completed switches stay applied, including a host whose health check failed. If SSH disconnects, verify the host's active generation before retrying the remaining hosts. Use the health check below to verify services.
+
 ## Updates
 
 The flake tracks NixOS and Home Manager 26.11. The unstable package set supplies Vaultwarden, Claude Code, Codex, Pi and Herdr. The agent sandbox input follows unstable nixpkgs.
