@@ -9,16 +9,25 @@ usage() {
 cd "$(dirname "$0")"
 preview=false
 case ${1:-} in
-  --preview) preview=true; shift ;;
-  -h|--help) usage; exit 0 ;;
+--preview)
+  preview=true
+  shift
+  ;;
+-h | --help)
+  usage
+  exit 0
+  ;;
 esac
-if (( $# == 0 )); then
+if (($# == 0)); then
   set -- nuc bastion wsl
 fi
 for host in "$@"; do
   case $host in
-    nuc|bastion|wsl) ;;
-    *) usage >&2; exit 2 ;;
+  nuc | bastion | wsl) ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
   esac
 done
 

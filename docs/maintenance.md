@@ -15,6 +15,12 @@ The script checks that local HEAD matches GitHub main and pins every rebuild to 
 
 After each successful switch, the script runs the [health check](../scripts/healthcheck.sh) as root from the same commit, in the same session. Warnings allow deployment to continue. A failed switch or health check stops deployment before the next host. Any completed switches stay applied, including a host whose health check failed. If SSH disconnects, verify the host's active generation before retrying the remaining hosts. Use the health check below to verify services.
 
+## Formatting and linting
+
+Run `nix fmt` from the repository root to format Nix with nixfmt and shell scripts with shfmt. ShellCheck also checks the scripts, including `deploy`. Review the changes before staging. Generated hardware configurations are excluded.
+
+Run `nix flake check` to evaluate all hosts and enforce formatting, ShellCheck, deadnix and statix without editing the checkout. The faster `--no-build` option skips running these checks. The [statix configuration](../statix.toml) allows dotted NixOS options and module arguments of the form `{ ... }:`.
+
 ## Updates
 
 The flake tracks NixOS and Home Manager 26.11. The unstable package set supplies Vaultwarden, Claude Code, Codex, Pi and Herdr. The agent sandbox input follows unstable nixpkgs.
@@ -22,7 +28,7 @@ The flake tracks NixOS and Home Manager 26.11. The unstable package set supplies
 ~~~bash
 nix flake update nixpkgs-unstable
 git diff -- flake.lock
-nix flake check --no-build
+nix flake check
 nix build --no-link .#healthcheck
 ~~~
 

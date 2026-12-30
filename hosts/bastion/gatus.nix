@@ -64,7 +64,11 @@
   # the manual health check, including persistent timer catch-up runs.
   systemd.services.restic-backup-check = {
     description = "Check nuc restic backup freshness and push to gatus";
-    path = [ pkgs.curl pkgs.findutils pkgs.coreutils ];
+    path = [
+      pkgs.curl
+      pkgs.findutils
+      pkgs.coreutils
+    ];
     serviceConfig = {
       Type = "oneshot";
       User = "restic";

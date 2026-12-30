@@ -17,7 +17,8 @@ Never put plaintext secrets or admin hashes in Nix, logs or Git.
 - Keep the three host definitions explicit in [flake.nix](flake.nix).
 - Keep stable and unstable package sets separate. Pass unstable through module arguments.
 - Stage the affected Nix files before evaluation so the flake sees new paths.
-- After changing Nix files or `flake.lock`, run `nix flake check --no-build`.
+- Format changed Nix and shell files with `nix fmt`. Review the diff before staging.
+- Run `nix flake check` for full validation. Use `--no-build` only for quick evaluation.
 - After editing the health check, run `nix build --no-link .#healthcheck`.
 - Apply WSL changes locally. Leave remote commands for the user to run on the target.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) when asked to commit.

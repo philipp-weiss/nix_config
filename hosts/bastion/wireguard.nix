@@ -15,9 +15,16 @@ in
     privateKeyFile = config.age.secrets.wg-bastion-private.path;
     inherit (network) mtu;
 
-    peers = map (peer: {
-      inherit (peer) publicKey;
-      allowedIPs = [ "${peer.address}/32" ];
-    }) [ peers.nuc peers.wsl peers.phone ];
+    peers =
+      map
+        (peer: {
+          inherit (peer) publicKey;
+          allowedIPs = [ "${peer.address}/32" ];
+        })
+        [
+          peers.nuc
+          peers.wsl
+          peers.phone
+        ];
   };
 }

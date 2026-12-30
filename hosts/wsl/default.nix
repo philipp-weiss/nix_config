@@ -1,4 +1,9 @@
-{ inputs, pkgs, unstable, ... }:
+{
+  inputs,
+  pkgs,
+  unstable,
+  ...
+}:
 {
   imports = [ ../../modules/wireguard-spoke.nix ];
 

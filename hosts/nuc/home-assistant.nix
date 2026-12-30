@@ -23,7 +23,7 @@
         currency = "EUR";
         country = "DE";
       };
-      default_config = {};
+      default_config = { };
       # No http block: HA 2026.8.0 moved HTTP settings out of YAML into the
       # frontend (Settings -> System -> Network). The new default is already
       # all interfaces on 8123, which is what server_host = "0.0.0.0" did;
@@ -52,16 +52,38 @@
           alias = "Garden watering — start";
           description = "Open valve Mon/Wed/Sat at 04:00 during growing season, unless ≥3 mm rain fell in last 24h or is forecast for next 24h (Open-Meteo)";
           triggers = [
-            { trigger = "time"; at = "04:00:00"; }
+            {
+              trigger = "time";
+              at = "04:00:00";
+            }
           ];
           conditions = [
-            { condition = "time"; weekday = [ "mon" "wed" "sat" ]; }
-            { condition = "template"; value_template = "{{ 4 <= now().month <= 10 }}"; }
-            { condition = "template"; value_template = "{{ states('sensor.rain_past_24h') | float(99) < 3 }}"; }
-            { condition = "template"; value_template = "{{ states('sensor.rain_forecast_24h') | float(99) < 3 }}"; }
+            {
+              condition = "time";
+              weekday = [
+                "mon"
+                "wed"
+                "sat"
+              ];
+            }
+            {
+              condition = "template";
+              value_template = "{{ 4 <= now().month <= 10 }}";
+            }
+            {
+              condition = "template";
+              value_template = "{{ states('sensor.rain_past_24h') | float(99) < 3 }}";
+            }
+            {
+              condition = "template";
+              value_template = "{{ states('sensor.rain_forecast_24h') | float(99) < 3 }}";
+            }
           ];
           actions = [
-            { action = "switch.turn_on"; target.entity_id = "switch.sonoff_swv"; }
+            {
+              action = "switch.turn_on";
+              target.entity_id = "switch.sonoff_swv";
+            }
           ];
           mode = "single";
         }
@@ -70,10 +92,16 @@
           alias = "Garden watering — stop (safety)";
           description = "Always close valve at 06:30, regardless of weekday/season";
           triggers = [
-            { trigger = "time"; at = "06:30:00"; }
+            {
+              trigger = "time";
+              at = "06:30:00";
+            }
           ];
           actions = [
-            { action = "switch.turn_off"; target.entity_id = "switch.sonoff_swv"; }
+            {
+              action = "switch.turn_off";
+              target.entity_id = "switch.sonoff_swv";
+            }
           ];
           mode = "single";
         }

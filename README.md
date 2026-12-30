@@ -24,7 +24,8 @@ After pushing, run [`./deploy`](docs/maintenance.md) from WSL to switch all thre
 For local validation and a WSL-only switch from the working tree, run the following commands.
 
 ~~~bash
-nix flake check --no-build
+nix fmt              # Format Nix and shell files and run ShellCheck
+nix flake check      # Validate all hosts, formatting and lint rules
 nix build --no-link .#healthcheck
 sudo nixos-rebuild switch --flake .#wsl
 ~~~

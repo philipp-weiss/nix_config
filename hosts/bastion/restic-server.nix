@@ -17,7 +17,8 @@
     dataDir = "/var/lib/restic";
     listenAddress = "0.0.0.0:8000";
     extraFlags = [
-      "--htpasswd-file" config.age.secrets.restic-htpasswd.path
+      "--htpasswd-file"
+      config.age.secrets.restic-htpasswd.path
       "--append-only"
     ];
   };

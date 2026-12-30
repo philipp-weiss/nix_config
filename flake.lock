@@ -337,7 +337,11 @@
         "home-manager": "home-manager",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-unstable": "nixpkgs-unstable"
+        "nixpkgs-unstable": "nixpkgs-unstable",
+        "treefmt-nix": [
+          "agenix-rekey",
+          "treefmt-nix"
+        ]
       }
     },
     "treefmt-nix": {

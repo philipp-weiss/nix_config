@@ -14,7 +14,7 @@ set -uo pipefail
 # still has time to finish, so only yesterday's run is due.
 backup_fresh() {
   local day=today cutoff snapshot
-  if (( 10#$(date +%H%M) < 245 )); then
+  if ((10#$(date +%H%M) < 245)); then
     day=yesterday
   fi
   # GNU find's -newermt is exclusive. Include exactly 02:00:00.
@@ -33,14 +33,24 @@ PASS=0
 FAIL=0
 WARN=0
 
-ok()   { printf '  \033[32m✓\033[0m %s\n' "$1"; PASS=$((PASS + 1)); }
-bad()  { printf '  \033[31m✗\033[0m %s\n' "$1"; FAIL=$((FAIL + 1)); }
-warn() { printf '  \033[33m!\033[0m %s\n' "$1"; WARN=$((WARN + 1)); }
+ok() {
+  printf '  \033[32m✓\033[0m %s\n' "$1"
+  PASS=$((PASS + 1))
+}
+bad() {
+  printf '  \033[31m✗\033[0m %s\n' "$1"
+  FAIL=$((FAIL + 1))
+}
+warn() {
+  printf '  \033[33m!\033[0m %s\n' "$1"
+  WARN=$((WARN + 1))
+}
 head_() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 
 # check <description> <command...>
 check() {
-  local desc="$1"; shift
+  local desc="$1"
+  shift
   local out
   if out=$("$@" 2>&1); then
     ok "$desc"
@@ -52,7 +62,8 @@ check() {
 
 # http_is <description> <url> <expected-code> [curl args...]
 http_is() {
-  local desc="$1" url="$2" want="$3"; shift 3
+  local desc="$1" url="$2" want="$3"
+  shift 3
   local got
   got=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$@" "$url" 2>/dev/null)
   if [ "$got" = "$want" ]; then
@@ -68,11 +79,11 @@ http_is() {
 # time; failing on those would make the whole check noise.
 peer_id() {
   case "$1" in
-    "BKNkYpqKg85eW75N7R/11PRTq8PT0WDAQbj30j+rqgw=") echo "nuc persistent" ;;
-    "fV8gh4dAemQPTkaY6ilyeB+wniPHZAHtE+6bv/Kf41U=") echo "bastion persistent" ;;
-    "Kq0pFTrJ8UxONdA02hvqRM4UTIIRF42hZWitjS/GPzw=") echo "wsl roaming" ;;
-    "mblrjxYiroKE66ZzzZ4/oteUfNiX1YxgCCz+y4qM7wY=") echo "phone roaming" ;;
-    *) echo "${1:0:12}… roaming" ;;
+  "BKNkYpqKg85eW75N7R/11PRTq8PT0WDAQbj30j+rqgw=") echo "nuc persistent" ;;
+  "fV8gh4dAemQPTkaY6ilyeB+wniPHZAHtE+6bv/Kf41U=") echo "bastion persistent" ;;
+  "Kq0pFTrJ8UxONdA02hvqRM4UTIIRF42hZWitjS/GPzw=") echo "wsl roaming" ;;
+  "mblrjxYiroKE66ZzzZ4/oteUfNiX1YxgCCz+y4qM7wY=") echo "phone roaming" ;;
+  *) echo "${1:0:12}… roaming" ;;
   esac
 }
 
@@ -129,8 +140,8 @@ if [ "$state" = "running" ]; then
   ok "systemd state: running"
 else
   bad "systemd state: $state"
-  systemctl list-units --failed --no-legend --plain 2>/dev/null \
-    | awk '{print "      failed: " $1}'
+  systemctl list-units --failed --no-legend --plain 2>/dev/null |
+    awk '{print "      failed: " $1}'
 fi
 
 # After a kernel/initrd/systemd change, switch activates but the machine is
@@ -224,8 +235,8 @@ bastion)
   unit_active nginx.service
   # nginx is not in the system PATH on this host; take the binary from the
   # unit that is actually running.
-  nginx_bin=$(systemctl show nginx.service -p ExecStart --value 2>/dev/null \
-    | sed -n 's/.*path=\([^ ;]*\).*/\1/p' | head -1)
+  nginx_bin=$(systemctl show nginx.service -p ExecStart --value 2>/dev/null |
+    sed -n 's/.*path=\([^ ;]*\).*/\1/p' | head -1)
   if [ -x "${nginx_bin:-}" ]; then
     check "nginx config valid" "$nginx_bin" -t
   else
@@ -238,9 +249,9 @@ bastion)
   # removed from the config, so reading the filesystem would flag long-dead
   # leftovers as expiring.
   mapfile -t acme_domains < <(systemctl list-unit-files 'acme-*.service' \
-    --no-legend --plain 2>/dev/null | awk '{print $1}' \
-    | sed -n 's/^acme-\(.*\)\.service$/\1/p' \
-    | grep -vx 'setup' | grep -v '^order-renew-' | grep -v '^account-')
+    --no-legend --plain 2>/dev/null | awk '{print $1}' |
+    sed -n 's/^acme-\(.*\)\.service$/\1/p' |
+    grep -vx 'setup' | grep -v '^order-renew-' | grep -v '^account-')
   if [ "${#acme_domains[@]}" -eq 0 ]; then
     warn "no ACME certificates declared on this host"
   fi
@@ -302,9 +313,9 @@ bastion)
     if statuses=$(curl -sS --max-time 15 http://127.0.0.1:8080/api/v1/endpoints/statuses 2>/dev/null); then
       while read -r name success; do
         case "$success" in
-          true)  ok "gatus endpoint $name: last probe up" ;;
-          false) bad "gatus endpoint $name: last probe DOWN" ;;
-          *)     warn "gatus endpoint $name: no results yet" ;;
+        true) ok "gatus endpoint $name: last probe up" ;;
+        false) bad "gatus endpoint $name: last probe DOWN" ;;
+        *) warn "gatus endpoint $name: no results yet" ;;
         esac
       done < <(echo "$statuses" | jq -r '.[] | "\(.key) \(.results[-1].success // "none")"' 2>/dev/null)
     else
@@ -327,8 +338,8 @@ nuc)
   # autoSnapshot only snapshots datasets with com.sun:auto-snapshot=true. With
   # none set, the timer fires nightly and silently takes nothing — so check the
   # property, not just the resulting snapshots.
-  snap_datasets=$(zfs get -H -o name,value -t filesystem com.sun:auto-snapshot 2>/dev/null \
-    | awk '$2 == "true" { print $1 }')
+  snap_datasets=$(zfs get -H -o name,value -t filesystem com.sun:auto-snapshot 2>/dev/null |
+    awk '$2 == "true" { print $1 }')
   if [ -n "$snap_datasets" ]; then
     ok "auto-snapshot enabled on:$(echo " $snap_datasets" | tr '\n' ' ')"
   else
@@ -358,8 +369,8 @@ nuc)
     iface=${iface##*/}
     drv=$(basename "$(readlink -f "$drvlink")")
     case "$drv" in
-      r8125 | r8169) ;;
-      *) continue ;;
+    r8125 | r8169) ;;
+    *) continue ;;
     esac
     nic_seen=1
     oper=$(cat "/sys/class/net/$iface/operstate" 2>/dev/null)
@@ -381,18 +392,18 @@ nuc)
   # HA redirects to /auth or serves the frontend; both prove it is serving.
   got=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 http://127.0.0.1:8123/ 2>/dev/null)
   case "$got" in
-    200|302) ok "home-assistant HTTP responding ($got)" ;;
-    *)       bad "home-assistant HTTP returned ${got:-no response}" ;;
+  200 | 302) ok "home-assistant HTTP responding ($got)" ;;
+  *) bad "home-assistant HTTP returned ${got:-no response}" ;;
   esac
 
   # A clean start logs no setup failures; after a version jump this is where
   # integration breakage shows up first.
-  if journalctl -u home-assistant.service -b --no-pager 2>/dev/null \
-    | grep -qiE 'Setup failed for|Error setting up entry|Unable to prepare setup'; then
+  if journalctl -u home-assistant.service -b --no-pager 2>/dev/null |
+    grep -qiE 'Setup failed for|Error setting up entry|Unable to prepare setup'; then
     bad "home-assistant logged integration setup failures this boot"
-    journalctl -u home-assistant.service -b --no-pager 2>/dev/null \
-      | grep -iE 'Setup failed for|Error setting up entry|Unable to prepare setup' \
-      | tail -3 | sed 's/^/      /'
+    journalctl -u home-assistant.service -b --no-pager 2>/dev/null |
+      grep -iE 'Setup failed for|Error setting up entry|Unable to prepare setup' |
+      tail -3 | sed 's/^/      /'
   else
     ok "no integration setup failures this boot"
   fi

@@ -1,6 +1,6 @@
 { ... }:
 let
-  peers = (import ../lib/network.nix).peers;
+  inherit (import ../lib/network.nix) peers;
   server = peer: {
     hostname = peer.address;
     user = "root";
