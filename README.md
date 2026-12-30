@@ -19,14 +19,13 @@ flowchart LR
 
 ## Common tasks
 
-After pushing, run [`./deploy`](docs/maintenance.md) from WSL to switch all three hosts, checking each one before continuing. Use `./deploy --preview` to print the commands offline.
+After [CI](https://github.com/philipp-weiss/nix_config/actions) promotes your commit to `deploy`, run [`./deploy`](docs/maintenance.md) from WSL to switch all three hosts, checking each one before continuing. Use `./deploy --preview` to print the commands offline.
 
 For local validation and a WSL-only switch from the working tree, run the following commands.
 
 ~~~bash
 nix fmt              # Format Nix and shell files and run ShellCheck
 nix flake check      # Validate all hosts, formatting and lint rules
-nix build --no-link .#healthcheck
 sudo nixos-rebuild switch --flake .#wsl
 ~~~
 

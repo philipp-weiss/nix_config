@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Test deployment with simulated hosts
+        run: bash tests/deploy.sh
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Evaluate hosts, check formatting and lint, and build healthcheck
+        run: nix flake check --no-update-lock-file --print-build-logs
+
+  promote:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - name: Fast-forward deploy only for the current main commit
+        run: |
+          tip=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ ${tip%%[[:space:]]*} == "$GITHUB_SHA" ]]; then
+            git push origin "$GITHUB_SHA:refs/heads/deploy"
+          else
+            echo "A newer commit is on main. Skipping promotion."
+          fi

@@ -19,11 +19,11 @@ Never put plaintext secrets or admin hashes in Nix, logs or Git.
 - Stage the affected Nix files before evaluation so the flake sees new paths.
 - Format changed Nix and shell files with `nix fmt`. Review the diff before staging.
 - Run `nix flake check` for full validation. Use `--no-build` only for quick evaluation.
-- After editing the health check, run `nix build --no-link .#healthcheck`.
+- After editing deployment logic, run `bash tests/deploy.sh` with simulated hosts.
 - Apply WSL changes locally. Leave remote commands for the user to run on the target.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) when asked to commit.
   Scope by host or subsystem, for example `fix(nuc): restore backup timer`.
-- Pushing to main affects unattended upgrades. See [maintenance](docs/maintenance.md).
+- CI promotes validated main commits to deploy for unattended upgrades. See [maintenance](docs/maintenance.md).
 
 ## Preserve host behavior
 
