@@ -10,6 +10,25 @@
 
 set -uo pipefail
 
+# Shared with bastion's Gatus timer. Before 02:45 the current backup
+# still has time to finish, so only yesterday's run is due.
+backup_fresh() {
+  local day=today cutoff snapshot
+  if (( 10#$(date +%H%M) < 245 )); then
+    day=yesterday
+  fi
+  # GNU find's -newermt is exclusive. Include exactly 02:00:00.
+  cutoff=$(date -d "$day 01:59:59.999999999" +%s.%N) || return 1
+  snapshot=$(find "$1" -type f -newermt "@$cutoff" -print -quit) || return 1
+  [[ -n $snapshot ]]
+}
+
+snapshots=/var/lib/restic/nuc/snapshots
+if [[ ${1:-} == --backup-fresh ]]; then
+  backup_fresh "$snapshots"
+  exit $?
+fi
+
 PASS=0
 FAIL=0
 WARN=0
@@ -266,15 +285,10 @@ bastion)
   http_is "rest-server responds (unauth)" http://127.0.0.1:8000/ 401
   timer_armed restic-prune-nuc.timer
 
-  # Same freshness window the gatus push check uses (25h).
-  if [ -d /var/lib/restic/nuc/snapshots ]; then
-    if find /var/lib/restic/nuc/snapshots -type f -mmin -1500 -print -quit 2>/dev/null | grep -q .; then
-      ok "nuc backup snapshot newer than 25h"
-    else
-      bad "no nuc snapshot in the last 25h — backup is stale"
-    fi
+  if backup_fresh "$snapshots"; then
+    ok "nuc backup present for the latest due window"
   else
-    bad "/var/lib/restic/nuc/snapshots missing"
+    bad "no fresh nuc backup or unreadable snapshot directory"
   fi
 
   head_ "gatus"

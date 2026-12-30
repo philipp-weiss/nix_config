@@ -60,13 +60,11 @@
   # Reachable only via wg0; public interface stays default-deny.
   networking.firewall.interfaces.wg0.allowedTCPPorts = [ 8080 ];
 
-  # Daily freshness check: looks at the rest-server's data dir and pushes
-  # success/failure to gatus's external endpoint. Runs as `restic` so it can
-  # stat snapshot files. 1500 minutes = 25h (one timer interval grace beyond
-  # the 02:00 backup).
+  # Allow 45 minutes for the 02:00 backup. Share the deadline with
+  # the manual health check, including persistent timer catch-up runs.
   systemd.services.restic-backup-check = {
     description = "Check nuc restic backup freshness and push to gatus";
-    path = [ pkgs.curl pkgs.findutils ];
+    path = [ pkgs.curl pkgs.findutils pkgs.coreutils ];
     serviceConfig = {
       Type = "oneshot";
       User = "restic";
@@ -74,7 +72,7 @@
       EnvironmentFile = config.age.secrets.gatus-heartbeat-token.path;
     };
     script = ''
-      if find /var/lib/restic/nuc/snapshots -type f -mmin -1500 -print -quit | grep -q .; then
+      if ${pkgs.bash}/bin/bash ${../../scripts/healthcheck.sh} --backup-fresh; then
         url="http://127.0.0.1:8080/api/v1/endpoints/cron_nightly-backup/external?success=true"
       else
         url="http://127.0.0.1:8080/api/v1/endpoints/cron_nightly-backup/external?success=false&error=stale"
@@ -87,7 +85,7 @@
   systemd.timers.restic-backup-check = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      OnCalendar = "02:30";
+      OnCalendar = "02:45";
       Persistent = true;
     };
   };

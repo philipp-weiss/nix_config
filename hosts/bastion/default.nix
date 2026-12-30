@@ -63,7 +63,7 @@
   system.autoUpgrade = {
     enable = true;
     flake = "github:philipp-weiss/nix_config#bastion";
-    dates = "04:00";
+    dates = "05:00";
     allowReboot = true;
   };
 

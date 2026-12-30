@@ -102,7 +102,7 @@ Hardware-configuration files are auto-generated; do not edit by hand.
 
 The only ACME certificate on bastion is `vaultwarden.pweiss.org`, and the only nginx vhost is the one Vaultwarden's `configureNginx` creates. Despite the `*.pweiss.org` DNS wildcard, `restic.pweiss.org` and `status.pweiss.org` are **not** served — requests for them land on the Vaultwarden vhost. Do not add public vhosts for these services without a deliberate decision: binding a backup server or status page to the internet is a step down from the current VPN-only posture.
 
-**Status monitoring** (`hosts/bastion/gatus.nix`): gatus on `0.0.0.0:8080`, firewall-restricted to `wg0` — reachable at `http://bastion:8080` over the VPN, with no nginx vhost and no basic auth in front of it. Probes vaultwarden and the restic REST server every 5 min. A `restic-backup-check` systemd timer runs daily at 02:30 (as the `restic` user), stats `/var/lib/restic/nuc/snapshots` for files modified in the last 25h, and pushes success/failure to a gatus external endpoint (`cron_nightly-backup`); if no push arrives within 25h, gatus flips that endpoint to DOWN.
+**Status monitoring** (`hosts/bastion/gatus.nix`): gatus on `0.0.0.0:8080`, firewall-restricted to `wg0` — reachable at `http://bastion:8080` over the VPN, with no nginx vhost and no basic auth in front of it. Probes vaultwarden and the restic REST server every 5 min. A `restic-backup-check` systemd timer runs daily at 02:45 (as the `restic` user), checks for a snapshot modified since 02:00 local time, and pushes success/failure to a gatus external endpoint (`cron_nightly-backup`); if no push arrives within 25h, gatus flips that endpoint to DOWN.
 
 ## VPN (WireGuard hub-and-spoke)
 
@@ -137,7 +137,7 @@ Secrets are declared with `age.secrets.X.rekeyFile = ...` (not `.file`).
 
 ## Auto-upgrade
 
-Both hosts run `system.autoUpgrade` daily at 04:00 with `allowReboot = true`, pulling `github:philipp-weiss/nix_config#<hostname>`. Pushed commits roll out automatically.
+Bastion runs `system.autoUpgrade` daily at 05:00 and nuc at 07:00 with `allowReboot = true`, pulling `github:philipp-weiss/nix_config#<hostname>`. Pushed commits roll out automatically.
 
 ## Health checks
 
