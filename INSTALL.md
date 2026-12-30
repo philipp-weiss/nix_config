@@ -16,7 +16,7 @@ nix run github:nix-community/nixos-anywhere -- \
   nixos@<nuc-ip>
 ```
 
-Secrets must be created manually — see CLAUDE.md.
+Secrets must be created manually — see AGENTS.md.
 
 ## Common commands
 

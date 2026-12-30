@@ -1,1 +1,5 @@
 result
+
+# Local agent memory
+/.agents/
+/.claude/memory

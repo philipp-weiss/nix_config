@@ -1,6 +1,10 @@
-# CLAUDE.md
+# Repository instructions
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## Local context
+
+If available, read `~/.agents/memory/MEMORY.md` and `~/.agents/projects/nix_config/memory/MEMORY.md` and follow the relevant linked notes. Keep personal notes outside this public repository. Never write secrets here.
+
+After changing Nix files or flake.lock, stage the affected files and run `nix flake check --no-build`.
 
 ## Commit style
 

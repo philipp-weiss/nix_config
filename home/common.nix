@@ -1,4 +1,8 @@
 { pkgs, unstable, config, lib, ... }:
+let
+  context = path: config.lib.file.mkOutOfStoreSymlink
+    "${config.home.homeDirectory}/.agents/${path}";
+in
 {
   imports = [ ./vscode.nix ];
 
@@ -90,8 +94,11 @@
   # nixpkgs' rustc doesn't include it, so point rust-analyzer at it here.
   home.sessionVariables.RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
 
+  # Keep private instructions and memory outside the Nix store.
+  home.file.".claude/CLAUDE.md".source = context "AGENTS.md";
+  home.file.".codex/AGENTS.md".source = context "AGENTS.md";
   home.file.".claude/projects/-home-nixos-nix-config/memory".source =
-    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nix_config/.claude/memory";
+    context "projects/nix_config/memory";
 
   home.stateVersion = "25.11";
 }
