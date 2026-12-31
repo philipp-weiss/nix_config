@@ -10,6 +10,13 @@ For a running system, use [maintenance](docs/maintenance.md). Before replacing a
 4. In the project directory, run `sudo nixos-rebuild switch --flake .#wsl`. Home Manager activates as part of the switch.
 5. Check WireGuard and the user environment using the [health check](docs/maintenance.md).
 
+For the separate agent network, connect the management tunnel from `~/agent-infra`
+with `./scripts/control-wg up` if needed. Run `agent-enroll` as your regular user
+with the SSH YubiKey attached. This uses the pinned controller SSH connection
+to issue a single-use, five-minute key scoped to `tag:workstation`.
+Verify with `tailscale status`. The client keeps its identity locally across
+rebuilds. It ignores tailnet DNS and subnet routes and blocks incoming connections.
+
 ## NUC
 
 **Installation repartitions the configured disk.** Verify the device in [disk-config.nix](hosts/nuc/disk-config.nix), keep a separate backup and confirm console access before proceeding.

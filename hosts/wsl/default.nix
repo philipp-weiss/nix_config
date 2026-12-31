@@ -1,9 +1,39 @@
 {
+  config,
+  lib,
   inputs,
   pkgs,
   unstable,
   ...
 }:
+let
+  agentFlags = [
+    "--accept-dns=false"
+    "--accept-routes=false"
+    "--advertise-routes="
+    "--advertise-exit-node=false"
+    "--ssh=false"
+    "--shields-up"
+  ];
+  tailscale = lib.getExe config.services.tailscale.package;
+  jq = lib.getExe pkgs.jq;
+  agentEnroll = pkgs.writeShellScriptBin "agent-enroll" ''
+    set -euo pipefail
+    state=$(${tailscale} status --json | ${jq} -er .BackendState)
+    case "$state" in
+      Running) echo "Already connected. Check tailscale status."; exit 0 ;;
+      NeedsLogin) ;;
+      *) echo "Unexpected Tailscale state: $state. Check tailscale status." >&2; exit 1 ;;
+    esac
+    sudo -v
+    key=$("$HOME/agent-infra/agent-ssh" control \
+      'sudo -n headscale preauthkeys create --tags tag:workstation --expiration 5m -o json' |
+      ${jq} -er '.key | select(type == "string" and length > 0)')
+    printf '%s' "$key" | sudo -n ${tailscale} up --auth-key=file:/dev/stdin \
+      --login-server=https://headscale.pweiss.org \
+      ${lib.escapeShellArgs agentFlags}
+  '';
+in
 {
   imports = [ ../../modules/wireguard-spoke.nix ];
 
@@ -14,6 +44,14 @@
   # WireGuard peer entries in modules/common.nix.
   wsl.wslConf.network.generateHosts = false;
 
+  # Keep the agent network separate from the personal wg0 spoke.
+  services.tailscale = {
+    enable = true;
+    openFirewall = false;
+    useRoutingFeatures = "none";
+    extraSetFlags = agentFlags;
+  };
+
   programs.zsh.enable = true;
   programs.zsh.loginShellInit = "cd ~";
   users.users.nixos.shell = pkgs.zsh;
@@ -21,6 +59,7 @@
   # USB/IP support so usbipd-win on Windows can attach devices (e.g. YubiKey).
   # `usbipd attach` needs modprobe (kmod) to load vhci_hcd from the WSL kernel.
   environment.systemPackages = with pkgs; [
+    agentEnroll
     kmod
     linuxPackages.usbip
     usbutils
